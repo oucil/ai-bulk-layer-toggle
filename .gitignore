@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.debug
+*.zxp
+*.p12
+.env*

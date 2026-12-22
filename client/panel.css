@@ -1,0 +1,71 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #353535;
+  color: #eee;
+  font: 13px/1.4 "Segoe UI", sans-serif;
+}
+form { padding: 12px; }
+input, button, select { font: inherit; color: inherit; }
+.criteria { display: flex; align-items: center; justify-content: space-between; }
+select { background: #292929; border: 1px solid #666; border-radius: 3px; padding: 2px 5px; }
+.toggle small { margin-left: auto; padding: 0 6px; color: #b7d9ff; }
+input {
+  display: block;
+  width: 100%;
+  background: #242424;
+  border: 1px solid #555;
+  border-radius: 3px;
+  padding: 5px 7px;
+  margin: 5px 0 9px;
+}
+input::placeholder { color: #aaa; }
+.actions, .row { display: flex; }
+button {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 4px;
+}
+.actions button { flex: 1; border: 1px solid #aaa; border-radius: 16px; }
+.actions button + button { margin-left: 6px; }
+button:enabled:hover { background: #555; }
+button:disabled { opacity: .5; cursor: default; }
+:focus { outline: 2px solid #76baff; outline-offset: -2px; }
+h1 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+  padding: 6px 12px;
+  background: #292929;
+}
+#picks { flex: 1; overflow: auto; min-height: 34px; }
+#picks:empty::after {
+  display: block;
+  content: "Save a name to toggle it here.";
+  color: #bbb;
+  padding: 8px 12px;
+}
+.row { border-bottom: 1px solid #262626; }
+.toggle { display: flex; align-items: center; min-width: 0; flex: 1; padding: 0; }
+.toggle::before {
+  content: "";
+  flex: 0 0 34px;
+  height: 32px;
+  margin-right: 9px;
+  border-right: 1px solid #262626;
+}
+.toggle[aria-pressed=true]::before { background: url(eye.svg) center no-repeat; }
+.toggle span { overflow: hidden; white-space: pre; text-overflow: ellipsis; }
+.remove { width: 32px; color: #ccc; font-size: 16px; }
+#status {
+  margin: 0;
+  border-top: 1px solid #222;
+  color: #ccc;
+  padding: 7px 12px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

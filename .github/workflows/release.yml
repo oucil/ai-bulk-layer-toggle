@@ -1,0 +1,50 @@
+name: Package Illustrator extension
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package the tagged CEP folder
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+          npm run build
+          python3 - <<'PY'
+          import hashlib, os, pathlib, subprocess, zipfile
+          import xml.etree.ElementTree as ET
+
+          tag = os.environ['GITHUB_REF_NAME']
+          folder = pathlib.Path('dist/io.ecms.ai-bulk-layer-toggle')
+          manifest = ET.parse(folder / 'CSXS/manifest.xml').getroot()
+          assert manifest.get('ExtensionBundleVersion') == manifest.find('ExtensionList/Extension').get('Version') == tag[1:]
+          archive = pathlib.Path(f'ai-bulk-layer-toggle-{tag}.zip')
+          paths = subprocess.check_output(['git', 'ls-files', 'CSXS', 'host', 'client'], text=True).splitlines()
+          with zipfile.ZipFile(archive, 'w') as z:
+              for path in paths:
+                  data = (folder / path).read_bytes()
+                  assert data == subprocess.check_output(['git', 'show', 'HEAD:' + path])
+                  z.writestr(zipfile.ZipInfo(folder.name + '/' + path), data)
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          pathlib.Path(str(archive) + '.sha256').write_text(f'{digest}  {archive}\n')
+          notes = pathlib.Path('CHANGES.md').read_text().split('## ' + tag[1:])[1].split('\n## ')[0].strip()
+          install = 'Extract the ZIP into your CEP extensions folder and restart Illustrator. The extension is unsigned.'
+          pathlib.Path('notes.txt').write_text(notes + '\n\n' + install)
+          PY
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="ai-bulk-layer-toggle-$GITHUB_REF_NAME.zip"
+          gh release create "$GITHUB_REF_NAME" "$zip" "$zip.sha256" --verify-tag --title "Bulk Layer Toggle $GITHUB_REF_NAME" --notes-file notes.txt

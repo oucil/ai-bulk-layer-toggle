@@ -1,0 +1,12 @@
+{
+  "name": "ai-bulk-layer-toggle",
+  "private": true,
+  "version": "0.2.0",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "playwright": "1.60.0"
+  }
+}
