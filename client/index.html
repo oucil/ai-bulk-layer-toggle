@@ -9,21 +9,26 @@
 <body>
   <form>
     <div class="criteria">
-      <label for="name">Layer name</label>
+      <input id="name" aria-label="Layer name or pattern" autocomplete="off" spellcheck="false" placeholder="Layer name" title="Case-sensitive layer name or pattern">
       <select id="mode" aria-label="Match mode">
         <option value="exact">Exact</option>
         <option value="wildcard">Wildcard</option>
         <option value="regex">Regex</option>
       </select>
     </div>
-    <input id="name" autocomplete="off" spellcheck="false" placeholder="Exact name, case-sensitive">
     <div class="actions">
-      <button id="show" type="submit">Show all</button>
-      <button id="hide" type="button">Hide all</button>
-      <button id="save" type="button" title="Save a quick pick without changing any layers">+ Save</button>
+      <button id="show" type="submit">Show<span> all</span></button>
+      <button id="hide" type="button">Hide<span> all</span></button>
+      <button id="lock" type="button">Lock<span> all</span></button>
+      <button id="unlock" type="button">Unlock<span> all</span></button>
+      <button id="save" type="button" title="Save a quick pick without changing any layers"><span>+ </span>Save</button>
     </div>
   </form>
-  <h1>Quick picks</h1>
+  <header>
+    <h1>Quick picks</h1>
+    <button id="user" aria-pressed="true" title="Save and view picks on this computer">User</button>
+    <button id="project" aria-pressed="false" title="Save and view picks inside the active document">Project</button>
+  </header>
   <div id="picks"></div>
   <p id="status" role="status"></p>
   <script src="panel.js"></script>

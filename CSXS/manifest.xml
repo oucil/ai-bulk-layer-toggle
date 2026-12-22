@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0" ExtensionBundleId="io.ecms.ai-bulk-layer-toggle"
-    ExtensionBundleName="Bulk Layer Toggle" ExtensionBundleVersion="0.2.0">
+    ExtensionBundleName="Bulk Layer Toggle" ExtensionBundleVersion="0.3.0">
   <ExtensionList>
-    <Extension Id="io.ecms.ai-bulk-layer-toggle.panel" Version="0.2.0"/>
+    <Extension Id="io.ecms.ai-bulk-layer-toggle.panel" Version="0.3.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList><Host Name="ILST" Version="[24.0,99.9]"/></HostList>
@@ -21,8 +21,9 @@
           <Type>Panel</Type>
           <Menu>Bulk Layer Toggle</Menu>
           <Geometry>
-            <Size><Height>360</Height><Width>300</Width></Size>
-            <MinSize><Height>210</Height><Width>240</Width></MinSize>
+            <Size><Height>540</Height><Width>300</Width></Size>
+            <MaxSize><Height>8192</Height><Width>8192</Width></MaxSize>
+            <MinSize><Height>160</Height><Width>220</Width></MinSize>
           </Geometry>
         </UI>
       </DispatchInfo>

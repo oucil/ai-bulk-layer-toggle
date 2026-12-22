@@ -4,68 +4,77 @@ body {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #353535;
+  background: #383838;
   color: #eee;
-  font: 13px/1.4 "Segoe UI", sans-serif;
+  font: 11px/1.3 "Segoe UI", sans-serif;
+  user-select: none;
 }
-form { padding: 12px; }
+form { padding: 6px; }
+.criteria, .actions, .row { display: flex; }
 input, button, select { font: inherit; color: inherit; }
-.criteria { display: flex; align-items: center; justify-content: space-between; }
-select { background: #292929; border: 1px solid #666; border-radius: 3px; padding: 2px 5px; }
-.toggle small { margin-left: auto; padding: 0 6px; color: #b7d9ff; }
-input {
-  display: block;
-  width: 100%;
-  background: #242424;
-  border: 1px solid #555;
+input, select, .actions button {
+  height: 21px;
+  border: 1px solid #666;
   border-radius: 3px;
-  padding: 5px 7px;
-  margin: 5px 0 9px;
+  background: #474747;
+  padding: 0 5px;
 }
-input::placeholder { color: #aaa; }
-.actions, .row { display: flex; }
-button {
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  padding: 4px;
+input { min-width: 0; flex: 1; background: #242424; user-select: text; }
+input::placeholder { color: #bcbcbc; }
+select { margin-left: 4px; padding: 0 2px; }
+.actions { margin-top: 4px; }
+.actions button { flex: 1; padding: 0 1px; white-space: nowrap; }
+@media (max-width: 299px) {
+  .actions span { display: none; }
+  .actions button + button { margin-left: 2px; }
 }
-.actions button { flex: 1; border: 1px solid #aaa; border-radius: 16px; }
-.actions button + button { margin-left: 6px; }
-button:enabled:hover { background: #555; }
-button:disabled { opacity: .5; cursor: default; }
-:focus { outline: 2px solid #76baff; outline-offset: -2px; }
+@media (min-width: 300px) { .actions button + button { margin-left: 4px; } }
+button { cursor: pointer; background: transparent; border: 0; padding: 0; }
+button:enabled:hover, select:hover { background-color: #555; }
+button:enabled:active { background-color: #282828; }
+button:disabled { opacity: .55; cursor: default; }
+:focus { outline: 1px solid #76baff; outline-offset: -1px; }
+header { display: flex; align-items: stretch; background: #2b2b2b; }
+header button { padding: 0 8px; color: #ccc; }
+header button[aria-pressed=true] { color: white; background: #454545; box-shadow: inset 0 -2px #76baff; }
 h1 {
-  font-size: 12px;
+  flex: 1;
+  font: inherit;
   font-weight: 600;
   margin: 0;
-  padding: 6px 12px;
-  background: #292929;
+  padding: 3px 7px;
+  background: #2b2b2b;
 }
-#picks { flex: 1; overflow: auto; min-height: 34px; }
+#picks { flex: 1; overflow: auto; min-height: 0; }
 #picks:empty::after {
   display: block;
   content: "Save a name to toggle it here.";
   color: #bbb;
-  padding: 8px 12px;
+  padding: 6px 7px;
 }
-.row { border-bottom: 1px solid #262626; }
-.toggle { display: flex; align-items: center; min-width: 0; flex: 1; padding: 0; }
-.toggle::before {
-  content: "";
-  flex: 0 0 34px;
-  height: 32px;
-  margin-right: 9px;
-  border-right: 1px solid #262626;
+.row { height: 21px; border-bottom: 1px solid #2a2a2a; }
+.toggle { display: flex; align-items: center; min-width: 0; flex: 1; }
+.eye, .padlock {
+  flex: 0 0 22px;
+  border-right: 1px solid #292929;
+  background-position: center;
+  background-repeat: no-repeat;
 }
-.toggle[aria-pressed=true]::before { background: url(eye.svg) center no-repeat; }
+button.eye, button.padlock { background-size: 14px auto; }
+.eye[aria-pressed=true] { background-image: url(eye.svg); }
+.padlock { background-image: url(unlocked.svg); margin-right: 6px; }
+.padlock[aria-pressed=true] { background-image: url(locked.svg); }
 .toggle span { overflow: hidden; white-space: pre; text-overflow: ellipsis; }
-.remove { width: 32px; color: #ccc; font-size: 16px; }
+.toggle small { margin-left: auto; padding: 0 5px; color: #b7d9ff; font-size: 10px; }
+.remove { width: 22px; color: #ccc; font-size: 13px; }
 #status {
   margin: 0;
-  border-top: 1px solid #222;
+  border-top: 1px solid #252525;
   color: #ccc;
-  padding: 7px 12px;
-  font-size: 12px;
+  padding: 3px 7px;
   overflow-wrap: anywhere;
+  max-height: 30vh;
+  overflow: auto;
 }
+::-webkit-scrollbar { width: 10px; background: #303030; }
+::-webkit-scrollbar-thumb { background: #686868; border: 2px solid #303030; border-radius: 5px; }

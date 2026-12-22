@@ -21,12 +21,12 @@ test('host reports failures and hidden ancestors independently', () => {
   assert.equal(parent.visible, false);
 });
 
-async function openPanel(t, app) {
+async function openPanel(t, app, globals = {}) {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({viewport: {width: 260, height: 300}});
   page.setDefaultTimeout(3000);
-  await page.exposeFunction('evaluateHost', code => vm.runInNewContext(host + '\n' + code, {app}));
+  await page.exposeFunction('evaluateHost', code => vm.runInNewContext(host + '\n' + code, {app, ...globals}));
   await page.addInitScript(() => {
     window.__adobe_cep__ = {evalScript: (code, done) => window.evaluateHost(code).then(done)};
   });
@@ -98,13 +98,14 @@ test('legacy literal and pattern picks retain separate modes and visibility', as
     localStorage.setItem('io.ecms.ai-bulk-layer-toggle.picks.v1', JSON.stringify([{name: 'Map*', visible: false}]));
   });
   await page.reload();
+  assert.equal(await page.getAttribute('.padlock', 'aria-pressed'), 'false');
   await page.fill('#name', 'Map*');
   assert.ok(await page.isDisabled('#save'));
   await page.selectOption('#mode', 'wildcard');
   await page.click('#save');
   await page.selectOption('#mode', 'regex');
   await page.fill('#name', '[');
-  for (const button of ['#save', '#show', '#hide']) assert.ok(await page.isDisabled(button));
+  for (const button of ['#save', '#show', '#hide', '#lock', '#unlock']) assert.ok(await page.isDisabled(button));
   await page.fill('#name', 'Map\\d+$');
   await page.click('#save');
   await page.reload();
@@ -122,4 +123,135 @@ test('legacy literal and pattern picks retain separate modes and visibility', as
   await page.reload();
   assert.deepEqual(await picks.evaluateAll(rows => rows.map(r => r.getAttribute('aria-pressed'))),
     ['true', 'false', 'false']);
+});
+
+test('compact panel gives extra height to the list and keeps controls accessible', async t => {
+  const page = await openPanel(t, {documents: []});
+  await page.evaluate(() => {
+    const picks = Array.from({length: 80}, (_, i) => ({
+      name: 'A very long wildcard pattern for a layer ' + i + '*', mode: 'wildcard', visible: true
+    }));
+    localStorage.setItem('io.ecms.ai-bulk-layer-toggle.picks.v1', JSON.stringify(picks));
+  });
+  await page.reload();
+  for (const [width, height, minimum] of [[220, 160, 2], [300, 360, 12], [300, 540, 20], [480, 900, 37]]) {
+    await page.setViewportSize({width, height});
+    const layout = await page.evaluate(() => {
+      const list = document.querySelector('#picks');
+      return {
+        rows: Math.floor(list.clientHeight / list.firstElementChild.offsetHeight),
+        fits: list.scrollWidth === list.clientWidth && document.body.scrollWidth <= innerWidth &&
+          document.body.scrollHeight <= innerHeight
+      };
+    });
+    assert.ok(layout.fits);
+    assert.ok(layout.rows >= minimum);
+  }
+  await page.locator('.toggle').last().click();
+  await page.getByRole('status').filter({hasText: 'Open an Illustrator document'}).waitFor();
+  assert.equal(await page.evaluate(() => window.scrollY), 0);
+});
+
+test('locking applies a single saved state independently of visibility', async t => {
+  const a = {...layer('Map 1', false), locked: true};
+  const b = {...layer('Map 2', true), locked: false};
+  const parent = {...layer('Other', true, [b]), locked: false};
+  const app = {documents: [{}], activeDocument: {layers: [a, parent]}};
+  const page = await openPanel(t, app);
+  await page.selectOption('#mode', 'wildcard');
+  await page.fill('#name', 'Map *');
+  async function apply(selector, message) {
+    await page.click(selector);
+    await page.getByRole('status').filter({hasText: message}).waitFor();
+  }
+  await apply('#lock', '2 of 2 set to locked');
+  assert.deepEqual([a.locked, b.locked, parent.locked], [true, true, false]);
+  assert.deepEqual([a.visible, b.visible], [false, true]);
+  await apply('#hide', '2 of 2 set to hidden');
+  await page.click('#save');
+  await page.reload();
+  assert.equal(await page.getAttribute('.padlock', 'aria-pressed'), 'true');
+  assert.equal(await page.getAttribute('.eye', 'aria-pressed'), 'false');
+  a.locked = false;
+  await apply('.padlock', '2 of 2 set to unlocked');
+  assert.deepEqual([a.locked, b.locked, a.visible, b.visible], [false, false, false, false]);
+  await apply('.eye', '2 of 2 set to visible');
+  assert.deepEqual([a.locked, b.locked, a.visible, b.visible], [false, false, true, true]);
+  await apply('.padlock', '2 of 2 set to locked');
+  await page.selectOption('#mode', 'wildcard');
+  await page.fill('#name', 'Map *');
+  parent.locked = true;
+  await apply('#unlock', '1 inside locked parents');
+  assert.deepEqual([a.locked, b.locked, parent.locked], [false, false, true]);
+  await page.reload();
+  assert.equal(await page.getAttribute('.padlock', 'aria-pressed'), 'false');
+  assert.equal(await page.getAttribute('.eye', 'aria-pressed'), 'true');
+  app.documents = [];
+  await apply('.padlock', 'Open an Illustrator document');
+  assert.equal(await page.getAttribute('.padlock', 'aria-pressed'), 'false');
+});
+
+test('project picks follow documents, guard stale actions and stay separate from user picks', async t => {
+  class XMPMeta {
+    static registerNamespace() {}
+    constructor(raw) { this.data = JSON.parse(raw); }
+    getProperty(ns, key) { return this.data[key]; }
+    setProperty(ns, key, value) { this.data[key] = value; }
+    deleteProperty(ns, key) { delete this.data[key]; }
+    serialize() { return JSON.stringify(this.data); }
+  }
+  const makeDoc = path => ({
+    name: 'Design.ai', fullName: {fsName: path}, saved: true,
+    layers: [layer('Map 1', true)], XMPString: '{"creator":"existing"}'
+  });
+  const a = makeDoc('/A/Design.ai');
+  const b = makeDoc('/B/Design.ai');
+  const app = {documents: [a, b], activeDocument: a};
+  const page = await openPanel(t, app, {ExternalObject: {AdobeXMPScript: {}}, XMPMeta});
+  const status = message => page.getByRole('status').filter({hasText: message}).waitFor();
+  await page.selectOption('#mode', 'wildcard');
+  await page.fill('#name', 'Map *');
+  await page.click('#save');
+  assert.equal(a.saved, true);
+  await page.click('#project');
+  await status('travel');
+  assert.equal(await page.locator('.toggle').count(), 0);
+  await page.click('#save');
+  await status('Save the document');
+  assert.equal(a.saved, false);
+  await page.click('.padlock');
+  await status('set to locked');
+  await page.click('.eye');
+  await status('set to hidden');
+  assert.equal(JSON.parse(a.XMPString).creator, 'existing');
+  await page.reload();
+  assert.equal(await page.getAttribute('.padlock', 'aria-pressed'), 'false');
+  assert.equal(await page.getAttribute('.eye', 'aria-pressed'), 'true');
+  await page.click('#project');
+  await status('travel');
+  assert.equal(await page.getAttribute('.padlock', 'aria-pressed'), 'true');
+  assert.equal(await page.getAttribute('.eye', 'aria-pressed'), 'false');
+  assert.equal(await page.textContent('.toggle small'), 'Wildcard');
+
+  const stale = vm.runInNewContext(host + '\nbulkLayerProject()', {app, XMPMeta, ExternalObject: {AdobeXMPScript: {}}});
+  app.activeDocument = b;
+  const toggle = vm.runInNewContext(host + '\nbulkLayerToggle', {app, XMPMeta, ExternalObject: {AdobeXMPScript: {}}});
+  assert.equal(toggle('Map%20*', false, 'wildcard', 'visible', stale), 'project-changed');
+  assert.equal(b.layers[0].visible, true);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.locator('.toggle').waitFor({state: 'detached'});
+  assert.equal(b.saved, true);
+  app.activeDocument = a;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.click('.remove');
+  await status('removed');
+  assert.deepEqual(JSON.parse(a.XMPString), {creator: 'existing'});
+  app.documents = [];
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await status('Open a document');
+  await page.fill('#name', 'New');
+  assert.ok(await page.isDisabled('#save'));
+  await page.click('#user');
+  assert.ok(await page.isEnabled('#save'));
+  assert.equal(await page.textContent('.toggle span'), 'Map *');
 });

@@ -27,6 +27,24 @@
         parent.visible = false;
         var result = bulkLayerToggle("Labels", true);
         if (result !== "3,0,1" || !child.visible || parent.visible) throw Error("Hidden parent " + result);
+        parent.visible = true;
+        a.visible = false;
+        if (bulkLayerToggle("Lab*", true, "wildcard", "locked") !== "3,0,0" ||
+            !a.locked || !b.locked || !child.locked || parent.locked || other.locked ||
+            a.visible || !b.visible) throw Error("Lock failed");
+        if (bulkLayerToggle("^Labels$", false, "regex", "locked") !== "3,0,0" ||
+            a.locked || b.locked || child.locked || a.visible || !b.visible) throw Error("Unlock failed");
+        parent.name = "Labels";
+        if (bulkLayerToggle("Labels", true, "exact", "locked") !== "4,0,0" ||
+            !parent.locked || !child.locked) throw Error("Nested lock failed");
+        if (bulkLayerToggle("Labels", false, "exact", "locked") !== "4,0,0" ||
+            parent.locked || child.locked) throw Error("Nested unlock failed");
+        parent.name = "Container";
+        child.locked = true;
+        parent.locked = true;
+        var nested = bulkLayerToggle("Labels", false, "exact", "locked");
+        if (nested !== "3,0,1" || !parent.locked || child.locked)
+            throw Error("Locked parent " + nested);
         return "PASS";
     } finally {
         doc.close(SaveOptions.DONOTSAVECHANGES);
